@@ -34,8 +34,9 @@ import {
 import { renderPortfolioHtml } from './portfolioRenderer.js';
 
 const app = express();
-const PORT = Number(process.env.PORT || 4173);
+const PORT = Number(process.env.PORT || 3000);
 
+app.set('trust proxy', 1);
 app.use(express.json({ limit: '10mb' }));
 app.use(cookieParser());
 app.use(attachAuth);
@@ -109,7 +110,7 @@ app.post('/api/auth/signup', (req, res) => {
   writeDb(db);
 
   const token = createSession(user.id);
-  setSessionCookie(res, token);
+  setSessionCookie(res, token, req);
   return res.status(201).json({ user: sanitizeUser(user), starterPortfolioId: starter.id });
 });
 
@@ -124,14 +125,14 @@ app.post('/api/auth/login', (req, res) => {
   }
 
   const token = createSession(user.id);
-  setSessionCookie(res, token);
+  setSessionCookie(res, token, req);
   return res.json({ user: sanitizeUser(user) });
 });
 
 app.post('/api/auth/logout', (req, res) => {
   const token = req.cookies?.[SESSION_COOKIE];
   destroySession(token);
-  clearSessionCookie(res);
+  clearSessionCookie(res, req);
   return res.json({ ok: true });
 });
 
@@ -387,7 +388,9 @@ if (fs.existsSync(distDir)) {
   });
 }
 
-app.listen(PORT, () => {
-  console.log(`\n  FolioForge AI server running on http://localhost:${PORT}`);
+readDb();
+
+app.listen(PORT, '0.0.0.0', () => {
+  console.log(`\n  FolioForge AI server running on http://0.0.0.0:${PORT}`);
   console.log(`  Demo portfolio hosted at     http://localhost:${PORT}/portfolio/maya-lin\n`);
 });

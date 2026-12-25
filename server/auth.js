@@ -38,18 +38,29 @@ export function getUserFromToken(token) {
   return db.users.find((u) => u.id === session.userId) || null;
 }
 
-export function setSessionCookie(res, token) {
+function isHttpsRequest(req) {
+  return Boolean(req?.secure || req?.headers?.['x-forwarded-proto'] === 'https');
+}
+
+export function setSessionCookie(res, token, req) {
+  const https = isHttpsRequest(req);
   res.cookie(SESSION_COOKIE, token, {
     httpOnly: true,
-    sameSite: 'lax',
-    secure: false,
+    sameSite: https ? 'none' : 'lax',
+    secure: https,
     path: '/',
     maxAge: SESSION_TTL_MS
   });
 }
 
-export function clearSessionCookie(res) {
-  res.clearCookie(SESSION_COOKIE, { path: '/' });
+export function clearSessionCookie(res, req) {
+  const https = isHttpsRequest(req);
+  res.clearCookie(SESSION_COOKIE, {
+    httpOnly: true,
+    sameSite: https ? 'none' : 'lax',
+    secure: https,
+    path: '/'
+  });
 }
 
 export function attachAuth(req, _res, next) {
