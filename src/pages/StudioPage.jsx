@@ -61,6 +61,7 @@ export default function StudioPage() {
   const [aiBusy, setAiBusy] = useState('');
   const [uploadingPhoto, setUploadingPhoto] = useState(false);
   const [slugStatus, setSlugStatus] = useState({ checked: false, available: true });
+  const [newSkillText, setNewSkillText] = useState('');
 
   const fileInputRef = useRef(null);
   const saveTimerRef = useRef(null);
@@ -281,6 +282,40 @@ export default function StudioPage() {
     } finally {
       setAiBusy('');
     }
+  };
+
+  const addCoreSkills = (rawText) => {
+    const incoming = String(rawText || '')
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean);
+    if (incoming.length === 0) return;
+    setPortfolio((p) => {
+      const existing = p.skills?.core || [];
+      const seen = new Set(existing.map((s) => s.toLowerCase()));
+      const merged = [...existing];
+      for (const skill of incoming) {
+        if (!seen.has(skill.toLowerCase())) {
+          seen.add(skill.toLowerCase());
+          merged.push(skill);
+        }
+      }
+      return {
+        ...p,
+        skills: { ...(p.skills || { core: [], tools: [], soft: [] }), core: merged }
+      };
+    });
+    setNewSkillText('');
+  };
+
+  const removeCoreSkill = (skillToRemove) => {
+    setPortfolio((p) => ({
+      ...p,
+      skills: {
+        ...(p.skills || { core: [], tools: [], soft: [] }),
+        core: (p.skills?.core || []).filter((s) => s !== skillToRemove)
+      }
+    }));
   };
 
   const handleCopyLiveUrl = () => {
@@ -587,6 +622,72 @@ export default function StudioPage() {
                       placeholder="+1 (555) 123-4567"
                     />
                   </div>
+                </div>
+
+                {/* Skills */}
+                <div className="border-t border-slate-100 pt-4">
+                  <div className="mb-2 flex items-center justify-between gap-2">
+                    <label className="label-text mb-0">Skills</label>
+                    <button
+                      type="button"
+                      disabled={aiBusy === 'skills'}
+                      onClick={handleSuggestSkills}
+                      className="inline-flex items-center gap-1 rounded-lg bg-indigo-50 px-2 py-1 text-[11px] font-semibold text-indigo-700 transition hover:bg-indigo-100 disabled:opacity-50"
+                    >
+                      {aiBusy === 'skills' ? (
+                        <Loader2 className="h-3 w-3 animate-spin" />
+                      ) : (
+                        <Sparkles className="h-3 w-3" />
+                      )}
+                      AI Suggest
+                    </button>
+                  </div>
+                  <div className="flex gap-2">
+                    <input
+                      type="text"
+                      className="input-field py-2 text-xs"
+                      value={newSkillText}
+                      onChange={(e) => setNewSkillText(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' || e.key === ',') {
+                          e.preventDefault();
+                          addCoreSkills(newSkillText);
+                        }
+                      }}
+                      placeholder="Type a skill (or comma-separated) and press Enter"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => addCoreSkills(newSkillText)}
+                      className="btn-secondary shrink-0 px-3 py-2 text-xs"
+                    >
+                      <Plus className="h-3.5 w-3.5" /> Add
+                    </button>
+                  </div>
+                  {(portfolio.skills?.core || []).length > 0 ? (
+                    <div className="mt-2.5 flex flex-wrap gap-1.5">
+                      {(portfolio.skills?.core || []).map((skill) => (
+                        <span
+                          key={skill}
+                          className="inline-flex items-center gap-1 rounded-full border border-indigo-200 bg-indigo-50 px-2.5 py-1 text-xs font-medium text-indigo-800"
+                        >
+                          {skill}
+                          <button
+                            type="button"
+                            onClick={() => removeCoreSkill(skill)}
+                            className="ml-0.5 rounded-full text-indigo-500 transition hover:text-rose-600"
+                            aria-label={`Remove ${skill}`}
+                          >
+                            ×
+                          </button>
+                        </span>
+                      ))}
+                    </div>
+                  ) : (
+                    <p className="mt-2 text-[11px] text-slate-400">
+                      Add your top skills here — they sync directly to your portfolio&apos;s Skills section.
+                    </p>
+                  )}
                 </div>
 
                 <div className="border-t border-slate-100 pt-4">
